@@ -495,7 +495,7 @@ struct Connection
 
 	// Ancillary data buffer.
 	// Necessary to pass around file descriptors needed for DRI3.
-	char ancilBuf[ANCIL_SIZE];
+	_Alignas(struct cmsghdr) char ancilBuf[ANCIL_SIZE];
 	size_t ancilRead, ancilWrite;
 };
 
@@ -523,6 +523,15 @@ static char sendAll(struct Connection* conn, const void* buf, size_t length)
 			return 0;
 
 		hexDump(msg.msg_control, msg.msg_controllen, conn->dir, '%');
+		// The receiver got its own copies of any passed descriptors.
+		for (struct cmsghdr* cmsg = CMSG_FIRSTHDR(&msg); cmsg; cmsg = CMSG_NXTHDR(&msg, cmsg))
+			if (cmsg->cmsg_level == SOL_SOCKET && cmsg->cmsg_type == SCM_RIGHTS)
+			{
+				int* fds = (int*)CMSG_DATA(cmsg);
+				size_t n = (cmsg->cmsg_len - CMSG_LEN(0)) / sizeof(int);
+				for (size_t i = 0; i < n; i++)
+					close(fds[i]);
+			}
 		conn->ancilRead += msg.msg_controllen;
 		if (conn->ancilRead == conn->ancilWrite)
 			conn->ancilRead = conn->ancilWrite = 0;
@@ -551,11 +560,16 @@ static char recvAll(struct Connection* conn, void* buf, size_t length)
 		msg.msg_control = conn->ancilBuf + conn->ancilWrite;
 		msg.msg_controllen = ANCIL_SIZE - conn->ancilWrite;
 
-		int len = recvmsg(conn->recvfd, &msg, 0);
+		int len = recvmsg(conn->recvfd, &msg, MSG_CMSG_CLOEXEC);
 		if (len <= 0)
 			log_debug("%c recvmsg returned %d\n", conn->dir, len);
 		if (len < 0)
 			return 0;
+		if (msg.msg_flags & MSG_CTRUNC)
+		{
+			log_error("%c Ancillary data truncated, file descriptors lost\n", conn->dir);
+			return 0;
+		}
 
 		hexDump(msg.msg_control, msg.msg_controllen, conn->dir, '*');
 		conn->ancilWrite += msg.msg_controllen;

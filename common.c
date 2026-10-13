@@ -1969,5 +1969,7 @@ static void* workThreadProc(void* dataPtr)
 	shutdown(data->server, SHUT_RDWR);
 	close(data->client);
 	close(data->server);
+	free(data->buf);
+	free(data);
 	return NULL;
 }

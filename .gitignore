@@ -1,3 +1,8 @@
 /lib32/
 /lib64/
 /server
+/i586
+/i686
+/x86_64
+/haswell
+/xeon_phi

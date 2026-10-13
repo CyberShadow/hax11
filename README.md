@@ -32,7 +32,7 @@ The Makefile assumes you have a 64-bit system. You will need gcc-multilib to bui
 To try this library, build this library as above, then in the same directory, run the following in a shell:
 
 ```bash
-$ export LD_PRELOAD=`pwd`/\$LIB/hax11.so
+$ export LD_PRELOAD=`pwd`/\$PLATFORM/hax11.so
 ```
 
 Then, from the same shell session, start the desired game or application.
@@ -161,7 +161,7 @@ You can install this library system-wide, so that it is loaded into all applicat
 **Warning**! This project may or may not be compatible with your system. Installing this library system-wide *may* put your system into an unusable state.
 Before installation, make sure you're capable of uninstalling this library if X, your desktop environment, etc. refuses to start.
 
-This will install the libraries under `/usr/local/lib{32,64}`, and a script under `/etc/profile.d`:
+This will install the libraries under `/usr/local/lib{32,64}` (linked from `/usr/local/lib/hax11`), and a script under `/etc/profile.d`:
 ```bash
 $ make install
 ```

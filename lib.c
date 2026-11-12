@@ -196,7 +196,7 @@ char *realpath(
 	return res;
 }
 
-#define LIBGL_SO "/usr/lib/libGL.so"
+#define LIBGL_SO "libGL.so.1"
 
 static void* libGL = NULL;
 
